@@ -1,0 +1,1 @@
+ALTER TABLE "business" ADD COLUMN "image_url" text;

@@ -1,26 +1,69 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/*
+ * Design tokens. Tailwind v4 is configured in CSS:
+ * everything in @theme becomes a utility (--color-brand-600 → bg-brand-600 …).
+ *
+ * Palette: warm neutrals (stone) + one accent (violet), used sparingly.
+ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
+  --font-display: var(--font-instrument-serif), ui-serif, Georgia, serif;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-brand-50: oklch(0.97 0.02 293);
+  --color-brand-100: oklch(0.94 0.045 293);
+  --color-brand-200: oklch(0.88 0.08 293);
+  --color-brand-500: oklch(0.6 0.2 293);
+  --color-brand-600: oklch(0.53 0.23 293);
+  --color-brand-700: oklch(0.47 0.22 293);
+
+  --color-canvas: oklch(0.985 0.003 75); /* warm off-white page background */
+  --color-ink: oklch(0.18 0.01 60); /* near-black for text & dark sections */
+
+  /* Soft, layered elevation */
+  --shadow-soft: 0 1px 2px rgb(28 25 23 / 0.04), 0 4px 16px -6px rgb(28 25 23 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(28 25 23 / 0.04), 0 18px 40px -16px rgb(28 25 23 / 0.22);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  @apply bg-canvas text-ink;
+  font-feature-settings: "ss01", "cv11";
+}
+
+::selection {
+  @apply bg-brand-200 text-ink;
+}
+
+/* Visible focus ring for keyboard users everywhere */
+:focus-visible {
+  @apply outline-2 outline-offset-2 outline-brand-600;
+}
+
+/* Hide scrollbars on horizontal chip/date strips but keep them scrollable */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Film-grain overlay used on generated covers */
+.grain {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.55'/></svg>");
+  mix-blend-mode: overlay;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+  .animate-float-delayed {
+    animation: float 6s ease-in-out 1.5s infinite;
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
 }

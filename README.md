@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bookly
 
-## Getting Started
+A full-stack appointment booking marketplace for salons, barbers, spas and clinics, built with the latest Next.js.
 
-First, run the development server:
+Customers browse local businesses, pick a service and a professional, choose a time from **live availability**, sign in and book. They can see and cancel their appointments. (Business owner dashboard and payments are on the [roadmap](docs/ROADMAP.md).)
+
+## Tech stack
+
+| | |
+|---|---|
+| Framework | **Next.js 16** (App Router, React Server Components, Cache Components, Partial Prerendering) |
+| UI | React 19, Tailwind CSS v4, lucide icons |
+| Client state | **Zustand** (with `persist` middleware) |
+| Database | **PostgreSQL** (Neon) + **Drizzle ORM** with SQL migrations |
+| Auth | **Better Auth** (self-hosted, email + password, httpOnly session cookies) |
+| Mutations | **Server Actions** with Zod validation |
+| Validation | Zod |
+| Testing | Vitest |
+
+## Highlights
+- **Double booking is impossible, enforced by Postgres.** An exclusion constraint on `(staff_id, tstzrange(starts_at, ends_at))` rejects overlapping bookings atomically. A race test fires 10 identical bookings at once: exactly 1 succeeds. The UI recovers with a "slot just taken" flow.
+- **Server-authoritative booking**: the client sends only IDs and a time. The server re-checks hours and availability and uses its own price.
+- **Auth done properly**: hashed passwords, httpOnly cookies, protected routes (proxy + server checks), privilege-escalation-safe sign-up, open-redirect protection.
+- **Timezone-aware slot engine**: computes bookable times per staff member from opening hours and existing bookings, in the business's local timezone. Pure and unit tested.
+- **Server-first rendering**: business pages are prerendered with `generateStaticParams` and cached with `'use cache'` + tags. Only the booking wizard ships client JS.
+- **URL-driven filters**: explore page filters are shareable links rendered on the server.
+- **Type-safe end to end**: DB schema → inferred types → components.
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local     # then paste your Neon connection string + a BETTER_AUTH_SECRET
+npm run db:migrate             # create tables
+npm run db:seed                # demo businesses
+npm run dev                    # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Script | What it does |
+|---|---|
+| `npm run dev` | Dev server |
+| `npm run build` | Production build |
+| `npm test` | Unit tests |
+| `npm run test:race` | Concurrency test: proves the DB blocks double bookings |
+| `npm run typecheck` / `npm run lint` | Static checks |
+| `npm run db:generate` | Create a migration after editing `lib/db/schema.ts` |
+| `npm run db:migrate` | Apply migrations |
+| `npm run db:studio` | Browse the database in your browser |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Project structure
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+app/                     routes (folders = URLs)
+  page.tsx               home
+  businesses/            explore + filters
+  b/[slug]/              business page
+  b/[slug]/book/         booking wizard
+  api/availability/      GET endpoint for open time slots
+components/              UI (booking/ is the only client-side part)
+lib/
+  db/                    Drizzle schema + client
+  data/                  data access layer (cached queries)
+  stores/                Zustand stores
+  availability.ts        slot engine (+ tests)
+scripts/seed.ts          demo data
+drizzle/                 generated SQL migrations
+docs/                    roadmap & learning notes
+```
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See [docs/LEARNING.md](docs/LEARNING.md) for an explanation of every concept used.
